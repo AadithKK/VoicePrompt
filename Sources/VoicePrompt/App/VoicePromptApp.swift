@@ -4,6 +4,7 @@ import SwiftUI
 struct VoicePromptApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var appState = AppState()
+    @AppStorage("com.voiceprompt.onboarding-complete") private var onboardingComplete = false
 
     var body: some Scene {
         MenuBarExtra {
@@ -16,12 +17,19 @@ struct VoicePromptApp: App {
         .menuBarExtraStyle(.window)
 
         Window("VoicePrompt", id: "main") {
-            ContentView()
-                .environmentObject(appState)
-                .frame(minWidth: 800, minHeight: 500)
-                .preferredColorScheme(.dark)
+            Group {
+                if onboardingComplete {
+                    ContentView()
+                        .frame(minWidth: 800, minHeight: 500)
+                } else {
+                    OnboardingView(isComplete: $onboardingComplete)
+                        .frame(minWidth: 500, minHeight: 450)
+                }
+            }
+            .environmentObject(appState)
+            .preferredColorScheme(.dark)
         }
-        .defaultSize(width: 900, height: 600)
+        .defaultSize(width: onboardingComplete ? 900 : 520, height: onboardingComplete ? 600 : 500)
     }
 
     private var menuBarIcon: String {
