@@ -29,14 +29,22 @@ All speech recognition happens on-device. Only the transcribed text is sent to D
 
 ## Install
 
+One command:
+
 ```bash
-git clone https://github.com/YOUR_USERNAME/VoicePrompt.git
+curl -fsSL https://raw.githubusercontent.com/AadithKK/VoicePrompt/main/install.sh | bash
+```
+
+This clones the repo, builds, signs, installs to `/Applications/`, and launches.
+
+Or manually:
+
+```bash
+git clone https://github.com/AadithKK/VoicePrompt.git
 cd VoicePrompt
 bash build.sh
 open /Applications/VoicePrompt.app
 ```
-
-The build script compiles, signs, and installs to `/Applications/`.
 
 ### First run
 
