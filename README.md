@@ -1,14 +1,24 @@
 <div align="center">
 
+<img src="media/AppIcon.png" width="96" alt="">
+
 # VoicePrompt
 
-**Turn a spoken thought into a prompt you can paste.**
+**Speak it. Paste it.**
 
-[Download for Windows](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe) · [Download for Mac](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-Mac.pkg) · [Privacy](#privacy) · [Release notes](https://github.com/AadithKK/VoicePrompt/releases/tag/v0.1.1)
+Dictate locally on your Mac and turn a rough idea into a ready-to-use prompt.
+
+[Website](https://aadithkk.github.io/VoicePrompt/) · [Download for Mac](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-Mac-r2.pkg) · [Windows preview](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe) · [Privacy](#privacy) · [Release notes](https://github.com/AadithKK/VoicePrompt/releases/tag/v0.1.1)
 
 </div>
 
-![Illustrated Mac workflow with field notes beside a chat and VoicePrompt pasting the finished prompt](media/workflow.jpg)
+[![Play the 21-second VoicePrompt demo with sound](media/demo.webp)](https://aadithkk.github.io/VoicePrompt/voiceprompt.mp4)
+
+<p align="center"><a href="https://aadithkk.github.io/VoicePrompt/voiceprompt.mp4"><strong>▶ Watch with sound · 21 seconds</strong></a> &nbsp; · &nbsp; <a href="https://aadithkk.github.io/VoicePrompt/#demo">Captioned player</a></p>
+
+## From field notes to a talk
+
+In the simulated Mac desktop above, the notes are already attached in the chat. Hold Globe or Cmd + Shift + Space, speak, then release to paste.
 
 > “Um, take my notes and, uh, turn them into a five-minute talk.”
 
@@ -18,23 +28,23 @@ Attach your notes in the chat first. VoicePrompt handles the words you speak. It
 
 ## Install
 
-**Windows users can [download the single EXE](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe)** and select **Install**. The preview is unsigned. Setup includes .NET, the local speech model and the Microsoft Visual C++ runtime. Windows may ask for approval. Launch VoicePrompt from Start when setup finishes.
-
-**Mac users can [download the Apple silicon package](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-Mac.pkg)**. Open it in Installer, then launch VoicePrompt from Applications. The speech model downloads on first use. This preview is not notarized. If macOS blocks the installer, you can review and build the source below.
-
-**Windows PowerShell or Command Prompt** with Node.js 20+
-
-~~~powershell
-npx.cmd --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup.tgz
-~~~
-
-If PowerShell reports that scripts are disabled, include the `.cmd` extension as shown. No execution policy change is needed.
+**Mac users can [download the Apple silicon package](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-Mac-r2.pkg)**. Open it in Installer, then launch VoicePrompt from Applications. The speech model downloads on first use. This preview is not notarized. If macOS blocks the installer, you can review and build the source below.
 
 **Mac Terminal** with Node.js 20+
 
 ~~~sh
-npx --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup.tgz
+npx --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup-r2.tgz
 ~~~
+
+**Windows users can [download the single EXE](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe)** and select **Install**. The preview is unsigned. Setup includes .NET, the local speech model and the Microsoft Visual C++ runtime. Windows may ask for approval. Launch VoicePrompt from Start when setup finishes.
+
+**Windows PowerShell or Command Prompt** with Node.js 20+
+
+~~~powershell
+npx.cmd --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup-r2.tgz
+~~~
+
+If PowerShell reports that scripts are disabled, include the `.cmd` extension as shown. No execution policy change is needed.
 
 The launcher detects the operating system and CPU, verifies the installer’s SHA-256 checksum and opens the native setup screen. Confirm the installation there. Neither package needs a development environment.
 

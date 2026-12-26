@@ -35,7 +35,7 @@ function selectPlatform(name) {
   }
   const windows = name === 'windows'
   byId('terminal').textContent = (windows ? 'PowerShell' : 'Terminal') + ' · Node.js 20+'
-  command.textContent = (windows ? 'npx.cmd' : 'npx') + ' --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup.tgz'
+  command.textContent = (windows ? 'npx.cmd' : 'npx') + ' --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup-r2.tgz'
   feedback.textContent = ''
 }
 platforms.hidden = byId('cli').hidden = false

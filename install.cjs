@@ -12,8 +12,8 @@ const windows = {
   sha256: 'cb50e00ec562628a2b84ffed0ecaebcc7587817a9d4051d461c4b5e792117aff'
 }
 const mac = {
-  file: 'VoicePrompt-Mac.pkg',
-  sha256: 'f645cf56d018126cf531f1bc8e6463ea43dd1abbcfbdfd34455ea3388fee5d95'
+  file: 'VoicePrompt-Mac-r2.pkg',
+  sha256: '873569bbd4ba1d8eefd74a9ce87a9cabab18bd543a607db34773d1544ed3a2aa'
 }
 function target(platform, arch, release, appleSilicon) {
   const [major, , build] = release.split('.').map(Number)
