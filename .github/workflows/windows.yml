@@ -1,0 +1,48 @@
+name: Check Windows release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows.yml', 'install.cjs', 'install.test.cjs']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check launcher and installer integrity
+        run: |
+          node --test install.test.cjs
+          if ($LASTEXITCODE) { throw 'Launcher tests failed' }
+          node -e "const setup = require('./install.cjs'); setup.download(setup.target('win32','x64',require('node:os').release()),process.env.RUNNER_TEMP).catch(e=>{console.error(e);process.exitCode=1})"
+      - name: Install, transcribe synthetic speech and uninstall on the hosted runner
+        shell: powershell
+        env:
+          CHECK_RUNNER: ${{ runner.environment }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:CHECK_RUNNER -ne 'github-hosted') { throw 'Only run on a disposable hosted runner' }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\VoicePrompt'
+          if (Test-Path $app) { throw 'Installation already exists' }
+          $setup = Join-Path $env:RUNNER_TEMP 'VoicePrompt-win-Setup.exe'
+          $install = Start-Process -FilePath $setup -ArgumentList '/SILENT','/NORESTART','/SP-' -WindowStyle Hidden -PassThru -Wait
+          if ($install.ExitCode) { throw "Installer failed: $($install.ExitCode)" }
+          foreach ($file in 'VoicePrompt.exe','ggml-tiny.bin','unins000.exe') {
+            if (!(Test-Path (Join-Path $app $file))) { throw "Missing $file" }
+          }
+          if (Get-Process -Name VoicePrompt -ErrorAction SilentlyContinue) { throw 'Setup launched VoicePrompt unexpectedly' }
+          $wave = Join-Path $env:RUNNER_TEMP 'sample.wav'
+          Add-Type -AssemblyName System.Speech
+          $voice = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          try {
+            $voice.SetOutputToWaveFile($wave,[System.Speech.AudioFormat.SpeechAudioFormatInfo]::new(16000,16,1))
+            $voice.Speak('Hello world. Hello from the new voice prompt application.')
+          } finally { $voice.Dispose() }
+          $check = Start-Process -FilePath "$app\VoicePrompt.exe" -ArgumentList '--test-speech',('"' + $wave + '"') -WindowStyle Hidden -PassThru -Wait
+          if ($check.ExitCode) { throw "Transcription failed: $($check.ExitCode)" }
+          $remove = Start-Process -FilePath "$app\unins000.exe" -ArgumentList '/SILENT','/NORESTART' -WindowStyle Hidden -PassThru -Wait
+          if ($remove.ExitCode -or (Test-Path "$app\VoicePrompt.exe")) { throw 'Uninstall failed' }
