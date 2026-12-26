@@ -22,7 +22,15 @@ Attach your notes in the chat first. VoicePrompt handles the words you speak. It
 
 **Mac users can [download the Apple silicon package](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-Mac.pkg)**. Open it in Installer, then launch VoicePrompt from Applications. The speech model downloads on first use. This preview is not notarized. If macOS blocks the installer, you can review and build the source below.
 
-**One command for both platforms** if you already have Node.js 20+ with npx. Use Terminal on Mac or Command Prompt on Windows.
+**Windows PowerShell or Command Prompt** with Node.js 20+
+
+~~~powershell
+npx.cmd --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup.tgz
+~~~
+
+If PowerShell reports that scripts are disabled, include the `.cmd` extension as shown. No execution policy change is needed.
+
+**Mac Terminal** with Node.js 20+
 
 ~~~sh
 npx --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup.tgz
