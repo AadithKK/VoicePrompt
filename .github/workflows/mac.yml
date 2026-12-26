@@ -1,7 +1,7 @@
 name: Build Mac preview
 on:
   push:
-    branches: [main, feat/windows]
+    branches: [main]
     paths: ['build.sh', 'install.sh', 'Package.*', 'Sources/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: |
@@ -20,10 +20,10 @@ jobs:
           VOICEPROMPT_CROSS_BUILD=1 bash build.sh
           app=/Applications/VoicePrompt.app
           codesign --verify --deep --strict "$app"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/VoicePrompt"
+          lipo "$app/Contents/MacOS/VoicePrompt" -verify_arch arm64
           pkgbuild --component "$app" --install-location /Applications --identifier com.voiceprompt.app --version 0.1.1 VoicePrompt-Mac.pkg
           pkgutil --payload-files VoicePrompt-Mac.pkg | grep 'VoicePrompt.app/Contents/MacOS/VoicePrompt$'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: VoicePrompt-Mac
           path: VoicePrompt-Mac.pkg
