@@ -13,7 +13,9 @@ SCRATCH="${VOICEPROMPT_SCRATCH_PATH:-$PWD/.build}"
 
 # Check prerequisites
 [ "$(uname -s)" = "Darwin" ] || die "VoicePrompt requires macOS."
-[ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = "1" ] || die "VoicePrompt requires Apple Silicon (M1+)."
+if [ "${VOICEPROMPT_CROSS_BUILD:-0}" != "1" ]; then
+    [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = "1" ] || die "VoicePrompt requires Apple Silicon (M1+)."
+fi
 OS_VERSION=$(sw_vers -productVersion)
 [ "${OS_VERSION%%.*}" -ge 14 ] || die "VoicePrompt requires macOS 14+. Detected: ${OS_VERSION}"
 

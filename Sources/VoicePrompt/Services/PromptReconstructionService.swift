@@ -19,6 +19,7 @@ final class PromptReconstructionService: Sendable {
         let temperature: Double
         let max_tokens: Int
         let stream: Bool
+        let thinking = ["type": "disabled"]
 
         struct Message: Encodable {
             let role: String

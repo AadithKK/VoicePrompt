@@ -185,17 +185,16 @@ final class SettingsManagerTests: XCTestCase {
     func testDefaultSettings() {
         let defaults = AppSettings.default
         XCTAssertEqual(defaults.apiEndpoint, "https://api.deepseek.com")
-        XCTAssertEqual(defaults.model, "deepseek-chat")
+        XCTAssertEqual(defaults.model, "deepseek-flash")
         XCTAssertEqual(defaults.temperature, 0.3)
         XCTAssertEqual(defaults.maxTokens, 2048)
-        XCTAssertEqual(defaults.whisperModel, "base")
+        XCTAssertEqual(defaults.whisperModel, "small")
         XCTAssertEqual(defaults.recordingMode, .hold)
         XCTAssertEqual(defaults.optimizationLevel, .balanced)
         XCTAssertEqual(defaults.insertionMode, .autoPaste)
         XCTAssertEqual(defaults.activeProfileType, .general)
-        XCTAssertFalse(defaults.useAlternativeShortcut)
         XCTAssertTrue(defaults.historyEnabled)
-        XCTAssertFalse(defaults.autoDetectApp)
+        XCTAssertTrue(defaults.autoDetectApp)
         XCTAssertEqual(defaults.hudPosition, .bottomCenter)
         XCTAssertEqual(defaults.customProfileInstructions, "")
     }

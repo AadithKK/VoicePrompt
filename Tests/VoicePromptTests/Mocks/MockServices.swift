@@ -13,7 +13,7 @@ final class MockSpeechRecognitionService: @unchecked Sendable {
     }
 
     func transcribe(audioURL: URL) async throws -> String {
-        if shouldFail { throw SpeechError.transcriptionFailed("Mock failure") }
+        if shouldFail { throw SpeechError.emptyTranscription }
         return transcript
     }
 }

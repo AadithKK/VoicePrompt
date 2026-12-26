@@ -61,7 +61,11 @@ final class HUDWindowController {
             ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
-            Task { @MainActor in self?.panel?.orderOut(nil) }
+            Task { @MainActor in
+                // A new recording may have reopened the HUD during the fade-out.
+                guard let self, self.showCount == dismissed else { return }
+                self.panel?.orderOut(nil)
+            }
         })
     }
 

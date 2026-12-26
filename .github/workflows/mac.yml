@@ -1,14 +1,14 @@
 name: Build Mac preview
 on:
   push:
-    branches: [feat/windows]
+    branches: [main, feat/windows]
     paths: ['build.sh', 'install.sh', 'Package.*', 'Sources/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -17,7 +17,7 @@ jobs:
       - run: |
           set -euo pipefail
           bash -n install.sh
-          bash build.sh
+          VOICEPROMPT_CROSS_BUILD=1 bash build.sh
           app=/Applications/VoicePrompt.app
           codesign --verify --deep --strict "$app"
           lipo -verify_arch arm64 "$app/Contents/MacOS/VoicePrompt"
