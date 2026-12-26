@@ -1,0 +1,5 @@
+bin/
+obj/
+ggml-tiny.bin
+Releases/
+.tools/

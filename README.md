@@ -1,125 +1,61 @@
+<div align="center">
+
 # VoicePrompt
 
-System-wide voice-to-prompt compiler for macOS. Press Globe key, speak, release — your speech is transcribed locally, reconstructed into an optimized AI prompt, and auto-pasted.
+**Turn a spoken thought into a prompt you can paste.**
 
-## How it works
+[Download for Windows](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe) · [Install on Mac](#install) · [Privacy](#privacy) · [Release notes](https://github.com/AadithKK/VoicePrompt/releases/tag/v0.1.1)
 
-1. **Press and hold** the Globe key (or Cmd+Shift+Space)
-2. **Speak** your request naturally
-3. **Release** — VoicePrompt transcribes your speech locally with WhisperKit, sends the text to DeepSeek to reconstruct it into a precise AI prompt, and pastes the result
+</div>
 
-All speech recognition happens on-device. Only the transcribed text is sent to DeepSeek for prompt optimization.
+![Illustrated Mac workflow with field notes beside a chat and VoicePrompt pasting the finished prompt](media/workflow.jpg)
 
-## Features
+> “Um, take my notes and, uh, turn them into a five-minute talk.”
 
-- **Local transcription** — WhisperKit runs entirely on your Mac (Apple Silicon)
-- **AI prompt reconstruction** — transforms casual speech into expert-level prompts with technical vocabulary, process steps, constraints, and success criteria
-- **Auto-paste** — reconstructed prompt is automatically pasted into whatever app has focus
-- **Multiple profiles** — optimized prompts for Claude Code, Codex, General AI, or custom instructions
-- **Menu bar app** — lives in your menu bar, never steals focus
-- **Floating HUD** — minimal overlay shows recording state and waveform
-- **Vocabulary learning** — auto-learns corrections from DeepSeek's output
-- **Privacy first** — speech never leaves your Mac; only text goes to the API
+With optional rewriting enabled, that can become **“Turn my attached field notes into a five-minute talk. Keep the examples and give it a clear opening and closing.”**
 
-## Requirements
-
-- macOS 14.0+
-- Apple Silicon Mac (M1+)
-- DeepSeek API key (optional — works without one, but only copies raw transcripts)
+Attach your notes in the chat first. VoicePrompt handles the words you speak. It does not read your screen or upload your files.
 
 ## Install
 
-One command:
+**Windows users can [download the single EXE](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe)** and select **Install**. The preview is unsigned. Setup includes .NET, the local speech model and the Microsoft Visual C++ runtime. Windows may ask for approval. Launch VoicePrompt from Start when setup finishes.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/AadithKK/VoicePrompt/main/install.sh | bash
-```
+**One command for both platforms** if you already have Node.js 20+ with npx. Use Terminal on Mac or Command Prompt on Windows.
 
-This clones the repo, builds, signs, installs to `/Applications/`, and launches.
+~~~sh
+npx --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/install.tgz
+~~~
 
-Or manually:
+The launcher checks the operating system and CPU first. Windows gets the SHA-256 verified installer and its normal consent screen. On Apple silicon, the launcher builds the bundled Swift source, signs it locally and opens VoicePrompt. The Mac build requires current Xcode command line tools, internet access and permission to write to /Applications. The speech model downloads on first launch.
 
-```bash
-git clone https://github.com/AadithKK/VoicePrompt.git
-cd VoicePrompt
-bash build.sh
-open /Applications/VoicePrompt.app
-```
+| | Windows preview | Mac |
+|---|---|---|
+| System | Windows 10 build 19041+ or 11, x64 | macOS 14+, Apple silicon |
+| Record | Press Ctrl + Alt + Space to start and again to stop | Hold Globe or Cmd + Shift + Space and release to finish |
+| Result | Copied automatically. Press Ctrl + V | Auto-paste or copy only |
+| Speech engine | Local Whisper Tiny, English | Local WhisperKit |
+| Optional rewriting | Enable DeepSeek in the main window | Add a DeepSeek key in Settings → AI |
 
-### First run
+On Mac, allow Microphone and Accessibility when prompted. If Globe opens the emoji picker, change **System Settings → Keyboard → Press Globe key to → Do Nothing** or use the alternate shortcut.
 
-1. Grant **Accessibility** permission when prompted (System Settings opens automatically)
-2. Grant **Microphone** access when prompted
-3. Optionally enter your DeepSeek API key
-4. Done — press Globe key to start recording
+<details>
+<summary>Windows app preview and troubleshooting</summary>
 
-### Globe key setup
+<img src="media/windows.png" width="460" alt="VoicePrompt on Windows with local dictation ready and cloud rewriting off">
 
-For the Globe key to trigger VoicePrompt instead of the emoji picker:
+Keep VoicePrompt open or minimized. If the shortcut is already taken, use the recording button. Recording stops after three minutes. For microphone problems check Windows Settings → Privacy & security → Microphone. Remove VoicePrompt from Installed apps.
 
-**System Settings → Keyboard → "Press Globe key to" → "Do Nothing"**
-
-Alternatively, use **Cmd+Shift+Space** as a shortcut.
-
-## Configuration
-
-Click the menu bar icon → Open VoicePrompt to access settings:
-
-| Setting | Options | Default |
-|---------|---------|---------|
-| Recording mode | Hold to Record / Toggle | Hold |
-| Whisper model | base / small / large-v3 | small |
-| Profile | Claude Code / Codex / General AI / Custom | General AI |
-| Optimization | Concise / Balanced / Detailed | Balanced |
-| Insertion mode | Auto Paste / Copy Only / Preview | Auto Paste |
-
-## API Key
-
-VoicePrompt uses the DeepSeek API for prompt reconstruction. Without a key, it still records and transcribes — the raw transcript is copied to your clipboard.
-
-Your API key is stored locally in `~/Library/Application Support/VoicePrompt/secrets/` with `chmod 600` permissions. It never appears in logs or console output.
-
-Get a key at [platform.deepseek.com](https://platform.deepseek.com)
+</details>
 
 ## Privacy
 
-- Speech audio is processed locally by WhisperKit and deleted immediately after transcription
-- Only the transcribed text is sent to DeepSeek's API (never audio)
-- API key is stored in a local file with owner-only permissions
-- No telemetry, no analytics, no data collection
-- Prompt history is stored locally and can be cleared from Settings → Privacy
+- Dictation runs locally without an API key. Windows captures audio in memory. Mac uses a temporary audio file during processing.
+- AI rewriting sends transcript text to DeepSeek with your own key. API fees may apply. Windows starts with rewriting off. On Mac, saving a key enables rewriting.
+- Windows encrypts the key for your Windows account using DPAPI. Mac uses Keychain. Upgrading from the older Mac file-based version? Save your key again or use **Remove key** to clear the old file.
+- Clipboard history and sync can retain copied text. Mac prompt history can be disabled in settings.
 
-## Architecture
+## Development
 
-```
-Sources/VoicePrompt/
-  App/            VoicePromptApp (menu bar), AppState (pipeline coordinator)
-  Models.swift    Data types: settings, profiles, history records, token usage
-  Services/       Independent managers — each owns one concern:
-                    RecordingManager          AVAudioRecorder wrapper
-                    SpeechRecognitionService  WhisperKit transcription
-                    PromptReconstructionService  DeepSeek API client
-                    VocabularyManager         Custom word corrections
-                    GlobalShortcutManager     Globe key / Cmd+Shift+Space listener
-                    KeychainService           File-based secret storage
-                    ClipboardManager          NSPasteboard + accessibility paste
-                    SettingsManager           UserDefaults-backed settings
-                    PromptHistoryManager      JSON-backed history
-                    TokenUsageManager         Usage statistics
-  Views/          SwiftUI: MenuBarView, ContentView, SettingsView, HUD, Onboarding
-```
+[Windows build guide](windows/README.md) · [Installer source](install.cjs) · [MIT license](LICENSE)
 
-Pipeline: **Record** → **Transcribe** (WhisperKit, local) → **Vocabulary corrections** → **Reconstruct** (DeepSeek API) → **Paste/Copy**
-
-## Building from source
-
-Requires Xcode command line tools and an Apple Development certificate for stable code signing.
-
-```bash
-xcode-select --install
-bash build.sh
-```
-
-## License
-
-MIT
+Run the platform selection and download checks with `node --test install.test.cjs`. To build from a Mac checkout with current Swift tools, run `bash build.sh`. The default ad hoc signature may require granting permissions again after updates. Set `VOICEPROMPT_SIGN_ID` to use your own signing identity.
