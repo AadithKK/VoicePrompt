@@ -57,6 +57,14 @@ echo "==> Creating app bundle..."
 mkdir -p "${CONTENTS}/MacOS"
 mkdir -p "${CONTENTS}/Resources"
 
+ICONSET="$STAGE/VoicePrompt.iconset"
+mkdir "$ICONSET"
+for SIZE in 16 32 128 256 512; do
+    sips -z "$SIZE" "$SIZE" media/AppIcon.png --out "$ICONSET/icon_${SIZE}x${SIZE}.png" >/dev/null
+    sips -z "$((SIZE * 2))" "$((SIZE * 2))" media/AppIcon.png --out "$ICONSET/icon_${SIZE}x${SIZE}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$CONTENTS/Resources/VoicePrompt.icns"
+
 cp "${BUILD_DIR}/${PRODUCT}" "${CONTENTS}/MacOS/${PRODUCT}"
 
 # Include resource bundles from the app and every SwiftPM dependency
@@ -71,6 +79,8 @@ cat > "${CONTENTS}/Info.plist" <<'PLIST'
   "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleIconFile</key>
+    <string>VoicePrompt.icns</string>
     <key>CFBundleName</key>
     <string>VoicePrompt</string>
     <key>CFBundleDisplayName</key>

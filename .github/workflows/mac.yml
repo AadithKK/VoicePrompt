@@ -2,7 +2,7 @@ name: Build Mac preview
 on:
   push:
     branches: [main]
-    paths: ['build.sh', 'install.sh', 'Package.*', 'Sources/**', '.github/workflows/mac.yml']
+    paths: ['media/AppIcon.png', 'build.sh', 'install.sh', 'Package.*', 'Sources/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
           bash -n install.sh
           VOICEPROMPT_CROSS_BUILD=1 bash build.sh
           app=/Applications/VoicePrompt.app
+          test -s "$app/Contents/Resources/VoicePrompt.icns"
           codesign --verify --deep --strict "$app"
           lipo "$app/Contents/MacOS/VoicePrompt" -verify_arch arm64
           pkgbuild --component "$app" --install-location /Applications --identifier com.voiceprompt.app --version 0.1.1 VoicePrompt-Mac.pkg
