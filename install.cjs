@@ -11,10 +11,14 @@ const windows = {
   file: 'VoicePrompt-win-Setup.exe',
   sha256: 'cb50e00ec562628a2b84ffed0ecaebcc7587817a9d4051d461c4b5e792117aff'
 }
+const mac = {
+  file: 'VoicePrompt-Mac.pkg',
+  sha256: 'f645cf56d018126cf531f1bc8e6463ea43dd1abbcfbdfd34455ea3388fee5d95'
+}
 function target(platform, arch, release, appleSilicon) {
   const [major, , build] = release.split('.').map(Number)
   if (platform === 'win32' && arch === 'x64' && major >= 10 && build >= 19041) return windows
-  if (platform === 'darwin' && major >= 23 && (arch === 'arm64' || appleSilicon)) return 'mac'
+  if (platform === 'darwin' && major >= 23 && (arch === 'arm64' || appleSilicon)) return mac
   throw Error('Requires Windows x64 (build 19041+) or macOS 14+ on Apple silicon.')
 }
 function run(program, args) {
@@ -39,15 +43,17 @@ async function main() {
   const arm = process.platform === 'darwin' && execFileSync('/usr/sbin/sysctl',['-n','hw.optional.arm64'],{encoding:'utf8'}).trim()==='1'
   const choice = target(process.platform,os.arch(),os.release(),arm)
   console.log('VoicePrompt ' + version + ' • ' + process.platform + ' ' + os.arch())
-  if (choice === 'mac') {
-    console.log('Mac source build with Swift. The app installs in /Applications.')
-    if (!process.argv.includes('--verify-only')) run('/bin/bash', [path.join(__dirname,'install.sh')])
-    return
-  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'voiceprompt-'))
   try {
     const {file,url} = await download(choice,dir)
     if (process.argv.includes('--verify-only')) return
+    if (choice === mac) {
+      // Retain the normal macOS checks for a downloaded installer.
+      const stamp = Math.floor(Date.now()/1000).toString(16)
+      run('/usr/bin/xattr',['-w','com.apple.quarantine','0083;'+stamp+';VoicePrompt;',file])
+      run('/usr/bin/open',['-W',file])
+      return
+    }
     fs.writeFileSync(file + ':Zone.Identifier','[ZoneTransfer]\r\nZoneId=3\r\nHostUrl='+url+'\r\n')
     run(file,[])
   } finally {

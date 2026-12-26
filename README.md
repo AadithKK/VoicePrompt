@@ -4,7 +4,7 @@
 
 **Turn a spoken thought into a prompt you can paste.**
 
-[Download for Windows](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe) · [Install on Mac](#install) · [Privacy](#privacy) · [Release notes](https://github.com/AadithKK/VoicePrompt/releases/tag/v0.1.1)
+[Download for Windows](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe) · [Download for Mac](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-Mac.pkg) · [Privacy](#privacy) · [Release notes](https://github.com/AadithKK/VoicePrompt/releases/tag/v0.1.1)
 
 </div>
 
@@ -20,13 +20,15 @@ Attach your notes in the chat first. VoicePrompt handles the words you speak. It
 
 **Windows users can [download the single EXE](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe)** and select **Install**. The preview is unsigned. Setup includes .NET, the local speech model and the Microsoft Visual C++ runtime. Windows may ask for approval. Launch VoicePrompt from Start when setup finishes.
 
+**Mac users can [download the Apple silicon package](https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-Mac.pkg)**. Open it in Installer, then launch VoicePrompt from Applications. The speech model downloads on first use. This preview is not notarized. If macOS blocks the installer, you can review and build the source below.
+
 **One command for both platforms** if you already have Node.js 20+ with npx. Use Terminal on Mac or Command Prompt on Windows.
 
 ~~~sh
-npx --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/install.tgz
+npx --yes https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/setup.tgz
 ~~~
 
-The launcher checks the operating system and CPU first. Windows gets the SHA-256 verified installer and its normal consent screen. On Apple silicon, the launcher builds the bundled Swift source, signs it locally and opens VoicePrompt. The Mac build requires current Xcode command line tools, internet access and permission to write to /Applications. The speech model downloads on first launch.
+The launcher detects the operating system and CPU, verifies the installer’s SHA-256 checksum and opens the native setup screen. Confirm the installation there. Neither package needs a development environment.
 
 | | Windows preview | Mac |
 |---|---|---|

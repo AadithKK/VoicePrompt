@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "private": true,
   "bin": { "voiceprompt-setup": "install.cjs" },
-  "files": ["install.cjs", "install.sh", "build.sh", "Package.swift", "Package.resolved", "Sources"],
+  "files": ["install.cjs"],
   "engines": { "node": ">=20" },
   "license": "MIT"
 }

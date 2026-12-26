@@ -11,9 +11,9 @@ test('routes Windows 10 and 11 x64 to the EXE', () => {
     assert.equal(target('win32','x64',os).file,'VoicePrompt-win-Setup.exe')
   }
 })
-test('routes Apple silicon including Rosetta to the Mac build', () => {
-  assert.equal(target('darwin','arm64','23.0.0'),'mac')
-  assert.equal(target('darwin','x64','25.0.0',true),'mac')
+test('routes Apple silicon including Rosetta to the Mac package', () => {
+  assert.equal(target('darwin','arm64','23.0.0').file,'VoicePrompt-Mac.pkg')
+  assert.equal(target('darwin','x64','25.0.0',true).file,'VoicePrompt-Mac.pkg')
 })
 test('rejects unsupported platforms before downloading', () => {
   for (const system of [['win32','x64','10.0.18362'],['win32','ia32','10.0.26100'],
