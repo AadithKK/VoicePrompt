@@ -1,7 +1,10 @@
 import AVFoundation
 
+@MainActor
 final class RecordingManager: NSObject, AVAudioRecorderDelegate {
     private var recorder: AVAudioRecorder?
+    /// Identifies the start() in flight; cleared by cancel() so a late permission grant can't start recording.
+    private var pendingStart: UUID?
     private var fileURL: URL?
     private var meterTimer: Timer?
 
@@ -12,7 +15,11 @@ final class RecordingManager: NSObject, AVAudioRecorderDelegate {
 
     func start() async throws {
         // Guard against double-start: previous recording must be stopped/cancelled first.
-        guard recorder == nil else { return }
+        guard recorder == nil, pendingStart == nil else { throw RecordingError.alreadyRecording }
+
+        let token = UUID()
+        pendingStart = token
+        defer { if pendingStart == token { pendingStart = nil } }
 
         let status = AVCaptureDevice.authorizationStatus(for: .audio)
         switch status {
@@ -26,6 +33,9 @@ final class RecordingManager: NSObject, AVAudioRecorderDelegate {
         @unknown default:
             break
         }
+
+        // Cancelled (and possibly restarted) while the permission prompt was up.
+        guard pendingStart == token else { throw CancellationError() }
 
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
@@ -46,6 +56,7 @@ final class RecordingManager: NSObject, AVAudioRecorderDelegate {
         rec.prepareToRecord()
 
         guard rec.record() else {
+            try? FileManager.default.removeItem(at: url)
             throw RecordingError.recordingFailed
         }
 
@@ -68,6 +79,7 @@ final class RecordingManager: NSObject, AVAudioRecorderDelegate {
     }
 
     func cancel() {
+        pendingStart = nil
         stopMeterUpdates()
         recorder?.stop()
         if let url = fileURL {
@@ -82,12 +94,14 @@ final class RecordingManager: NSObject, AVAudioRecorderDelegate {
 
     private func startMeterUpdates() {
         meterTimer = Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { [weak self] _ in
-            guard let self, let rec = self.recorder, rec.isRecording else { return }
-            rec.updateMeters()
-            let dB = rec.averagePower(forChannel: 0) // –160 … 0
-            // Normalize: treat –50 dB as silence floor, 0 dB as max.
-            let clamped = max(-50, min(dB, 0))
-            self.currentLevel = (clamped + 50) / 50
+            Task { @MainActor in
+                guard let self, let rec = self.recorder, rec.isRecording else { return }
+                rec.updateMeters()
+                let dB = rec.averagePower(forChannel: 0) // –160 … 0
+                // Normalize: treat –50 dB as silence floor, 0 dB as max.
+                let clamped = max(-50, min(dB, 0))
+                self.currentLevel = (clamped + 50) / 50
+            }
         }
     }
 
@@ -98,13 +112,13 @@ final class RecordingManager: NSObject, AVAudioRecorderDelegate {
 
     // MARK: - AVAudioRecorderDelegate
 
-    func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
+    nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
         // Nothing needed; stop()/cancel() handle state.
     }
 
-    func audioRecorderBeginInterruption(_ recorder: AVAudioRecorder) {
-        // Delegate may fire on a non-main thread; cancel() writes currentLevel.
-        DispatchQueue.main.async { [weak self] in
+    nonisolated func audioRecorderBeginInterruption(_ recorder: AVAudioRecorder) {
+        // Delegate may fire on a non-main thread; cancel() is main-actor isolated.
+        Task { @MainActor [weak self] in
             self?.cancel()
         }
     }
@@ -116,6 +130,7 @@ enum RecordingError: LocalizedError {
     case microphonePermissionDenied
     case recordingFailed
     case notRecording
+    case alreadyRecording
 
     var errorDescription: String? {
         switch self {
@@ -125,6 +140,8 @@ enum RecordingError: LocalizedError {
             return "Failed to start audio recording."
         case .notRecording:
             return "No active recording to stop."
+        case .alreadyRecording:
+            return "A recording is already in progress."
         }
     }
 }

@@ -77,7 +77,6 @@ struct PromptSettingsView: View {
         switch current.insertionMode {
         case .autoPaste: return "Copies the optimized prompt and pastes it into the active text field."
         case .copyOnly: return "Copies the optimized prompt to the clipboard."
-        case .preview: return "Shows the optimized prompt for review before inserting."
         }
     }
 }

@@ -5,6 +5,7 @@ import SwiftUI
 final class HUDWindowController {
     private var panel: NSPanel?
     private weak var appState: AppState?
+    private var showCount = 0
 
     init(appState: AppState) {
         self.appState = appState
@@ -12,6 +13,7 @@ final class HUDWindowController {
 
     func show() {
         guard let appState else { return }
+        showCount += 1
 
         if panel == nil {
             let panel = NSPanel(
@@ -53,6 +55,7 @@ final class HUDWindowController {
 
     func dismiss() {
         guard let panel else { return }
+        let dismissed = showCount
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.2
             ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)

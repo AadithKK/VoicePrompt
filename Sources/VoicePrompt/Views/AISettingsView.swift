@@ -40,12 +40,20 @@ struct AISettingsView: View {
                 if let err = saveError {
                     Text(err).font(.caption).foregroundStyle(.red)
                 }
-                SettingsHint("Stored securely in macOS Keychain")
+                SettingsHint("Saving enables paid DeepSeek rewriting. Transcripts go to DeepSeek. The key stays in macOS Keychain.")
+                Button("Remove key and use local dictation") {
+                    do {
+                        try appState.keychain.delete("deepseek-api-key")
+                        hasKey = false
+                        apiKey = ""
+                        saveError = nil
+                    } catch { saveError = error.localizedDescription }
+                }
             }
 
             SettingsCard(title: "Endpoint") {
                 HStack {
-                    TextField("Endpoint", text: $appState.settings.current.apiEndpoint)
+                    Text(appState.settings.current.apiEndpoint)
                         .textFieldStyle(.roundedBorder)
                     Button("Reset") {
                         appState.settings.current.apiEndpoint = AppSettings.default.apiEndpoint
@@ -57,7 +65,7 @@ struct AISettingsView: View {
             SettingsCard(title: "Model") {
                 TextField("Model name", text: $appState.settings.current.model)
                     .textFieldStyle(.roundedBorder)
-                SettingsHint("Common models: deepseek-chat, deepseek-reasoner")
+                SettingsHint("Models include deepseek-flash and deepseek-v4-pro.")
             }
 
             SettingsCard(title: "Generation") {

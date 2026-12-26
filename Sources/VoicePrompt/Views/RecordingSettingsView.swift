@@ -9,14 +9,7 @@ struct RecordingSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SettingsCard(title: "Shortcut") {
-                Toggle("Use alternative shortcut", isOn: $appState.settings.current.useAlternativeShortcut)
-                    .tint(accent)
-                    .foregroundStyle(.white)
-                SettingsHint(
-                    appState.settings.current.useAlternativeShortcut
-                        ? "Current shortcut: Option + Space"
-                        : "Current shortcut: Fn (Globe) key. Requires Input Monitoring permission."
-                )
+                SettingsHint("Use the Fn (Globe) key or Cmd + Shift + Space. Requires Input Monitoring permission.")
                 Button("Open Input Monitoring Settings") {
                     NSWorkspace.shared.open(
                         URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!

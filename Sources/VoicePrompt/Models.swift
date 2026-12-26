@@ -114,7 +114,13 @@ enum OptimizationLevel: String, Codable, CaseIterable {
 enum InsertionMode: String, Codable, CaseIterable {
     case autoPaste = "Auto Paste"
     case copyOnly = "Copy Only"
-    case preview = "Preview"
+
+    // Saved settings may still hold the removed "Preview" mode. Fall back to copying
+    // instead of failing the decode, which would reset every setting.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = InsertionMode(rawValue: raw) ?? .copyOnly
+    }
 }
 
 enum HUDPosition: String, Codable, CaseIterable {
@@ -133,7 +139,6 @@ struct AppSettings: Codable, Equatable {
     var optimizationLevel: OptimizationLevel
     var insertionMode: InsertionMode
     var activeProfileType: PromptProfileType
-    var useAlternativeShortcut: Bool
     var historyEnabled: Bool
     var autoDetectApp: Bool
     var hudPosition: HUDPosition
@@ -141,7 +146,7 @@ struct AppSettings: Codable, Equatable {
 
     static let `default` = AppSettings(
         apiEndpoint: "https://api.deepseek.com",
-        model: "deepseek-chat",
+        model: "deepseek-flash",
         temperature: 0.3,
         maxTokens: 2048,
         whisperModel: "small",
@@ -149,7 +154,6 @@ struct AppSettings: Codable, Equatable {
         optimizationLevel: .balanced,
         insertionMode: .autoPaste,
         activeProfileType: .general,
-        useAlternativeShortcut: false,
         historyEnabled: true,
         autoDetectApp: true,
         hudPosition: .bottomCenter,

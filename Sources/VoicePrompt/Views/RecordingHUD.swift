@@ -75,6 +75,8 @@ struct RecordingHUD: View {
                 .foregroundStyle(.white.opacity(0.7))
                 .monospacedDigit()
                 .contentTransition(.numericText())
+
+            closeButton("Cancel") { appState.cancel() }
         }
         .padding(.horizontal, 10)
         .frame(width: pillWidth, height: pillHeight)
@@ -103,6 +105,8 @@ struct RecordingHUD: View {
             ShimmerText(label)
 
             Spacer()
+
+            closeButton("Cancel") { appState.cancel() }
         }
         .padding(.horizontal, 10)
         .frame(width: pillWidth, height: pillHeight)
@@ -126,16 +130,14 @@ struct RecordingHUD: View {
 
             Spacer(minLength: 2)
 
-            if appState.settings.current.insertionMode != .preview {
-                Text("Copied")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(Color.green.opacity(0.3))
-                    .clipShape(Capsule())
-                    .transition(.scale.combined(with: .opacity))
-            }
+            Text("Copied")
+                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(Color.green.opacity(0.3))
+                .clipShape(Capsule())
+                .transition(.scale.combined(with: .opacity))
         }
         .padding(.horizontal, 10)
         .frame(width: pillWidth, height: pillHeight)
@@ -158,12 +160,7 @@ struct RecordingHUD: View {
 
             Spacer(minLength: 2)
 
-            Button(action: { appState.dismissError() }) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.white.opacity(0.5))
-            }
-            .buttonStyle(.plain)
+            closeButton("Dismiss") { appState.dismissError() }
         }
         .padding(.horizontal, 10)
         .frame(width: pillWidth, height: pillHeight)
@@ -172,6 +169,16 @@ struct RecordingHUD: View {
     }
 
     // MARK: - Helpers
+
+    private func closeButton(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 10))
+                .foregroundStyle(.white.opacity(0.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
 
     private func formatDuration(_ t: TimeInterval) -> String {
         let m = Int(t) / 60

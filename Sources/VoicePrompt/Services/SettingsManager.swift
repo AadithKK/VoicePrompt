@@ -21,6 +21,9 @@ final class SettingsManager: ObservableObject {
                 }
                 UserDefaults.standard.set(true, forKey: Self.migrationKey)
             }
+            if ["deepseek-chat", "deepseek-reasoner"].contains(decoded.model) {
+                decoded.model = "deepseek-flash"
+            }
             current = decoded
         } else {
             current = .default

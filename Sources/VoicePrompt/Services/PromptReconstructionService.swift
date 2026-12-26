@@ -1,5 +1,14 @@
 import Foundation
 
+private final class RejectRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 final class PromptReconstructionService: Sendable {
 
     // MARK: - API Types
@@ -105,7 +114,10 @@ final class PromptReconstructionService: Sendable {
             stream: false
         )
 
-        let url = URL(string: settings.apiEndpoint + "/chat/completions")!
+        guard settings.apiEndpoint == AppSettings.default.apiEndpoint,
+              let url = URL(string: "https://api.deepseek.com/chat/completions") else {
+            throw ReconstructionError.invalidResponse("Reset the DeepSeek endpoint in Settings.")
+        }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 30
@@ -115,7 +127,9 @@ final class PromptReconstructionService: Sendable {
 
         try Task.checkCancellation()
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        let (data, response) = try await session.data(for: request, delegate: RejectRedirects())
 
         guard let http = response as? HTTPURLResponse else {
             throw ReconstructionError.invalidResponse("Non-HTTP response")
@@ -140,19 +154,17 @@ final class PromptReconstructionService: Sendable {
 
         let decoded = try JSONDecoder().decode(ChatResponse.self, from: data)
 
-        guard let content = decoded.choices.first?.message.content else {
+        guard let content = decoded.choices.first?.message.content, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ReconstructionError.invalidResponse("No content in response")
         }
 
         var tokenUsage: TokenUsage?
         if let u = decoded.usage {
-            // deepseek-chat: ~$0.14/M input, ~$0.28/M output
-            let cost = (Double(u.prompt_tokens) * 0.14 + Double(u.completion_tokens) * 0.28) / 1_000_000
             tokenUsage = TokenUsage(
                 inputTokens: u.prompt_tokens,
                 outputTokens: u.completion_tokens,
                 totalTokens: u.total_tokens,
-                estimatedCost: cost
+                estimatedCost: nil
             )
         }
 

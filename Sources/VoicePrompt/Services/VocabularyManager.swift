@@ -41,26 +41,6 @@ final class VocabularyManager: ObservableObject {
         return result
     }
 
-    // MARK: - Auto-Learn
-
-    func learnCorrections(original: String, corrected: String) {
-        let origWords = Set(original.lowercased().components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty })
-        let existingOriginals = Set(entries.map { $0.original.lowercased() })
-
-        // Find capitalized/technical terms in the corrected output that differ from the original
-        let correctedWords = corrected.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
-        for word in correctedWords {
-            let lower = word.lowercased()
-            guard word != lower || word.contains("-") || word.contains("_") else { continue }
-            guard !origWords.contains(word) else { continue }
-            guard !existingOriginals.contains(lower) else { continue }
-            // If the lowercase version appeared in original but the cased version is different, learn it
-            if origWords.contains(lower) && lower != word {
-                add(VocabularyEntry(original: lower, corrected: word))
-            }
-        }
-    }
-
     // MARK: - CRUD
 
     func add(_ entry: VocabularyEntry) {

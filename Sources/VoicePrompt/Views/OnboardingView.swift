@@ -6,6 +6,7 @@ struct OnboardingView: View {
     @Binding var isComplete: Bool
     @State private var step = 0
     @State private var apiKey = ""
+    @State private var keyError: String?
     @State private var axGranted = false
     @State private var pollTimer: Timer?
 
@@ -142,12 +143,13 @@ struct OnboardingView: View {
             Text("DeepSeek API Key")
                 .font(.system(size: 26, weight: .bold, design: .rounded))
                 .foregroundColor(.white)
-            Text("Optional. Without a key, VoicePrompt copies your raw transcript.\nWith a key, it reconstructs your speech into an optimized AI prompt.")
+            Text("Optional. Dictation runs locally. Saving a key sends transcripts to DeepSeek for rewriting and may incur API charges.")
                 .font(.system(size: 13))
                 .foregroundColor(VP.secondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
 
+            if let keyError { Text(keyError).foregroundStyle(.red) }
             SecureField("sk-...", text: $apiKey)
                 .textFieldStyle(.plain)
                 .font(.system(size: 14, design: .monospaced))
@@ -167,7 +169,13 @@ struct OnboardingView: View {
 
                 onboardingButton("Continue") {
                     if !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        try? appState.keychain.set("deepseek-api-key", value: apiKey.trimmingCharacters(in: .whitespacesAndNewlines))
+                        do {
+                            try appState.keychain.set("deepseek-api-key", value: apiKey)
+                            apiKey = ""
+                        } catch {
+                            keyError = error.localizedDescription
+                            return
+                        }
                     }
                     withAnimation(.easeInOut(duration: 0.3)) { step = 3 }
                 }

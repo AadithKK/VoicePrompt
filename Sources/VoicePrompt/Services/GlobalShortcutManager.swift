@@ -4,7 +4,9 @@ import Carbon.HIToolbox
 
 @MainActor
 final class GlobalShortcutManager {
-    var onToggle: ((Bool) -> Void)?
+    /// Reports key transitions only; AppState decides what they mean for the current mode and state.
+    var onPress: (() -> Void)?
+    var onRelease: (() -> Void)?
     var onAccessibilityMissing: (() -> Void)?
 
     private var flagsMonitor: Any?
@@ -14,16 +16,16 @@ final class GlobalShortcutManager {
     private var localKeyDownMonitor: Any?
     private var localKeyUpMonitor: Any?
 
-    private var isRecording = false
-    private var settings: AppSettings = .default
-    private var lastToggleTime: TimeInterval = 0
-    private var fnWasPressed = false
+    private enum ShortcutKey { case fn, space }
+
+    private var fnIsDown = false
+    /// The key that triggered the latest press; only its release is reported.
+    private var activeKey: ShortcutKey?
     private var axPollTimer: Timer?
     private var hasPromptedAX = false
 
-    func start(settings: AppSettings) {
+    func start() {
         stop()
-        self.settings = settings
 
         if !AXIsProcessTrusted() {
             if !hasPromptedAX {
@@ -52,7 +54,8 @@ final class GlobalShortcutManager {
         localFlagsMonitor = nil
         localKeyDownMonitor = nil
         localKeyUpMonitor = nil
-        isRecording = false
+        fnIsDown = false
+        activeKey = nil
     }
 
     deinit {
@@ -111,55 +114,37 @@ final class GlobalShortcutManager {
 
     private func handleFlags(_ event: NSEvent) {
         let fnDown = event.modifierFlags.contains(.function)
-
-        if settings.recordingMode == .hold {
-            if fnDown && !isRecording {
-                fnWasPressed = true
-                toggleRecording(true)
-            } else if !fnDown && isRecording && fnWasPressed {
-                fnWasPressed = false
-                toggleRecording(false)
-            }
-        } else {
-            if fnDown {
-                let now = ProcessInfo.processInfo.systemUptime
-                guard now - lastToggleTime > 0.3 else { return }
-                lastToggleTime = now
-                toggleRecording(!isRecording)
-            }
-        }
+        // flagsChanged also fires for other modifiers; only react to Fn itself changing.
+        guard fnDown != fnIsDown else { return }
+        fnIsDown = fnDown
+        if fnDown { press(.fn) } else { release(.fn) }
     }
 
     // MARK: - Cmd+Shift+Space
 
     private func handleKeyDown(_ event: NSEvent) {
-        guard event.keyCode == UInt16(kVK_Space) else { return }
+        guard event.keyCode == UInt16(kVK_Space), !event.isARepeat else { return }
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         guard mods.contains([.command, .shift]) else { return }
         guard !mods.contains(.option) else { return }
-
-        if settings.recordingMode == .hold {
-            if !isRecording { toggleRecording(true) }
-        } else {
-            let now = ProcessInfo.processInfo.systemUptime
-            guard now - lastToggleTime > 0.3 else { return }
-            lastToggleTime = now
-            toggleRecording(!isRecording)
-        }
+        press(.space)
     }
 
     private func handleKeyUp(_ event: NSEvent) {
         guard event.keyCode == UInt16(kVK_Space) else { return }
-        if settings.recordingMode == .hold && isRecording && !fnWasPressed {
-            toggleRecording(false)
-        }
+        release(.space)
     }
 
-    // MARK: - Toggle
+    // MARK: - Transitions
 
-    private func toggleRecording(_ value: Bool) {
-        guard value != isRecording else { return }
-        isRecording = value
-        onToggle?(value)
+    private func press(_ key: ShortcutKey) {
+        activeKey = key
+        onPress?()
+    }
+
+    private func release(_ key: ShortcutKey) {
+        guard activeKey == key else { return }
+        activeKey = nil
+        onRelease?()
     }
 }
