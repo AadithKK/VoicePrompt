@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoicePrompt — Speak it. Paste it.</title>
+<meta name="description" content="Dictate locally on your Mac. Turn a spoken idea into a clear AI prompt with optional rewriting. Open-source software for Apple silicon, with a Windows preview.">
+<meta property="og:image" content="https://aadithkk.github.io/VoicePrompt/poster.jpg">
+<meta name="theme-color" content="#fcf9f3">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header><a class="brand" href="./"><img width="38" height="38" src="icon.svg" alt="">VoicePrompt</a>
+<nav aria-label="Main"><a href="#how">How it works</a><a href="#install">Install</a><a href="https://github.com/AadithKK/VoicePrompt">GitHub ↗</a></nav></header>
+<main>
+<div class="hero">
+<div class="pitch"><h1>Speak it.<br><em>Paste it.</em></h1>
+<p>Turn speech into text on your Mac. Polish it into an AI prompt when you want.</p>
+<a class="button" href="#install"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19m-8-8 8 8 8-8"/></svg>Download</a></div>
+<div id="demo">
+<video id="film" aria-label="VoicePrompt demo on a simulated Mac desktop, 21 seconds" playsinline controls preload="metadata" poster="poster.jpg">
+<source src="voiceprompt.mp4" type="video/mp4">
+<track kind="captions" src="en.vtt" srclang="en" label="English">
+<a href="voiceprompt.mp4">Watch the 21-second demo</a>
+</video>
+<button id="play" hidden aria-label="Play the VoicePrompt demo with sound, 21 seconds"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M7 4q0-3 3-1l19 11q3 2 0 4L10 29q-3 2-3-1z"/></svg></button>
+<a id="fallback" hidden href="voiceprompt.mp4">Open the video file ↗</a>
+</div>
+</div>
+<section id="how"><h2>How it works</h2>
+<ol><li>Hold Globe or ⌘ Shift Space and speak into your Mac.</li><li>Release to transcribe on your device with WhisperKit.</li><li>Paste directly into the active app, with optional AI rewriting.</li></ol>
+</section>
+<section id="install"><h2>Install</h2>
+<div class="choices">
+<div role="group" aria-label="Operating system" id="platforms" hidden>
+<button aria-pressed="true" aria-controls="mac" data-platform="mac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.4 1.2c0 2.4-2.1 5.1-5.2 5.1 0-2.7 2.2-5 5.2-5.1M21 9a5 5 0 0 0 .6 8.5c-1 2.7-3.3 6.5-5.8 5.4-3.2-1.3-3.8-1-6.4 0C6.7 24.1 2 17.5 2.5 12 3 6.9 7.4 5.6 10.7 7c2 .8 2 .8 4.2 0A5.5 5.5 0 0 1 21 9"/></svg>Mac</button>
+<button aria-pressed="false" aria-controls="windows" data-platform="windows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 2h10v9H1zM13 2h10v9H13zM1 13h10v9H1zM13 13h10v9H13z"/></svg>Windows</button></div>
+<div class="packages">
+<div id="mac"><a class="button" href="https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-Mac.pkg">↓ &nbsp; Download for Mac</a>
+<p><strong>macOS 14+ · Apple silicon</strong><br>Open the package, then launch VoicePrompt from Applications. Allow Microphone and Accessibility and wait for the first model download.</p>
+<p>The preview isn’t notarized. If macOS blocks it, you can <a href="https://github.com/AadithKK/VoicePrompt#development">build from source</a>.</p></div>
+<div id="windows"><a class="button" href="https://github.com/AadithKK/VoicePrompt/releases/download/v0.1.1/VoicePrompt-win-Setup.exe">↓ &nbsp; Windows preview</a>
+<p><strong>Windows 10 build 19041+ or 11 · x64</strong><br>Open the unsigned EXE and select Install. Launch from Start. Press Ctrl + Alt + Space to start and stop, then Ctrl + V to paste.</p>
+<p>English dictation uses Whisper Tiny. Windows may request approval for the bundled Microsoft runtime.</p></div>
+<div id="cli" hidden><label id="terminal">Terminal · Node.js 20+</label>
+<div class="command"><code id="command"></code><button id="copy" aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V3h13v1"/></svg></button></div><span id="feedback" role="status"></span></div>
+</div></div></section>
+<section class="faq"><h2>FAQ</h2><div>
+<details><summary>Is VoicePrompt free?</summary><p>Yes. VoicePrompt is open source and local dictation needs no subscription or API key. Optional AI rewriting uses your DeepSeek API account and may incur charges.</p></details>
+<details><summary>Does my voice leave my computer?</summary><p>Audio stays on your device. Saving a DeepSeek key on Mac enables cloud rewriting and sends the transcript to DeepSeek. Remove the key to return to local dictation. Windows has a separate opt-in switch.</p><p>Mac stores keys in Keychain. You can turn off prompt history in Settings. Clipboard history and sync may retain copied results.</p></details>
+<details><summary>What changes when I turn on AI rewriting?</summary><p>Say “Um, take my notes and turn them into a five-minute talk.” With rewriting, that might become “Turn my attached notes into a five-minute talk with a clear opening and closing.” Attach the notes yourself in the chat. VoicePrompt doesn’t read your screen.</p></details>
+<details><summary>What if Globe opens the emoji picker?</summary><p>Use ⌘ Shift Space instead, or open System Settings → Keyboard and set “Press Globe key to” to “Do Nothing.”</p></details>
+</div></section>
+</main>
+<footer><a class="brand" href="./"><img width="28" height="28" src="icon.svg" alt="">VoicePrompt</a><a href="https://github.com/AadithKK">By AadithKK ↗</a></footer>
+</body></html>
