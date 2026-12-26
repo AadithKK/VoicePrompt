@@ -2,21 +2,66 @@
 set -euo pipefail
 
 PRODUCT="VoicePrompt"
-BUILD_DIR=".build/release"
-APP_BUNDLE="${PRODUCT}.app"
-CONTENTS="${APP_BUNDLE}/Contents"
-SIGN_ID="Apple Development: kannothaadith@gmail.com (HJ2KCX2ZXV)"
-EXPECTED_TEAM="PFKD373T3K"
+DEST="/Applications/${PRODUCT}.app"
+# Ad hoc ("-") by default. Set VOICEPROMPT_SIGN_ID to use your own certificate.
+SIGN_ID="${VOICEPROMPT_SIGN_ID:--}"
+
+die() { echo "Error: $*" >&2; exit 1; }
+
+cd "$(dirname "${BASH_SOURCE[0]}")"
+SCRATCH="${VOICEPROMPT_SCRATCH_PATH:-$PWD/.build}"
+
+# Check prerequisites
+[ "$(uname -s)" = "Darwin" ] || die "VoicePrompt requires macOS."
+[ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = "1" ] || die "VoicePrompt requires Apple Silicon (M1+)."
+OS_VERSION=$(sw_vers -productVersion)
+[ "${OS_VERSION%%.*}" -ge 14 ] || die "VoicePrompt requires macOS 14+. Detected: ${OS_VERSION}"
+
+# /usr/bin/swift exists as a stub without the tools, so check that it runs
+SWIFT_INFO=$(swift --version 2>/dev/null) || die "Swift tools not working. Run: xcode-select --install"
+SWIFT_VERSION=$(sed -n 's/.*Swift version \([0-9]*\.[0-9]*\).*/\1/p' <<<"${SWIFT_INFO}")
+[ -n "${SWIFT_VERSION}" ] || die "Could not determine the Swift version."
+SWIFT_MAJOR=${SWIFT_VERSION%%.*}
+SWIFT_MINOR=${SWIFT_VERSION#*.}
+if [ "${SWIFT_MAJOR}" -lt 5 ] || { [ "${SWIFT_MAJOR}" -eq 5 ] && [ "${SWIFT_MINOR}" -lt 9 ]; }; then
+    die "Swift 5.9+ is required. Detected: ${SWIFT_VERSION}. Update Xcode or its command line tools."
+fi
 
 echo "==> Building ${PRODUCT} (release)..."
-swift build -c release
+BUILD_ARGS=(-c release --arch arm64 --scratch-path "${SCRATCH}")
+swift build "${BUILD_ARGS[@]}"
+BUILD_DIR=$(swift build "${BUILD_ARGS[@]}" --show-bin-path)
+
+# Stage on the same volume as the destination so the final swap is a rename
+STAGE=$(mktemp -d "/Applications/.${PRODUCT}.XXXXXX") || die "Cannot write to /Applications."
+APP_BUNDLE="${STAGE}/${PRODUCT}.app"
+BACKUP="${STAGE}/previous.app"
+CONTENTS="${APP_BUNDLE}/Contents"
+
+cleanup() {
+    # If interrupted mid-swap, put the previous installation back
+    if [ -e "${BACKUP}" ] && [ ! -e "${DEST}" ]; then
+        if ! mv "${BACKUP}" "${DEST}"; then
+            echo "Error: Could not restore the previous app. It is saved at ${BACKUP}" >&2
+            return
+        fi
+    fi
+    rm -rf "${STAGE}"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
 echo "==> Creating app bundle..."
-rm -rf "${APP_BUNDLE}"
 mkdir -p "${CONTENTS}/MacOS"
 mkdir -p "${CONTENTS}/Resources"
 
 cp "${BUILD_DIR}/${PRODUCT}" "${CONTENTS}/MacOS/${PRODUCT}"
+
+# Include resource bundles from the app and every SwiftPM dependency
+for RESOURCE in "${BUILD_DIR}"/*.bundle; do
+    [ -d "${RESOURCE}" ] || continue
+    ditto "${RESOURCE}" "${CONTENTS}/Resources/$(basename "${RESOURCE}")"
+done
 
 cat > "${CONTENTS}/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -48,23 +93,25 @@ cat > "${CONTENTS}/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-echo "==> Signing with ${SIGN_ID}..."
-find "${APP_BUNDLE}" -exec xattr -c {} \; 2>/dev/null
-codesign --force --deep --sign "${SIGN_ID}" "${APP_BUNDLE}"
-
-# Verify the signing is correct — fail loudly if it's not
-ACTUAL_TEAM=$(codesign -dvvv "${APP_BUNDLE}" 2>&1 | grep TeamIdentifier= | cut -d= -f2)
-if [ "${ACTUAL_TEAM}" != "${EXPECTED_TEAM}" ]; then
-    echo "ERROR: Signing verification failed. Expected TeamIdentifier=${EXPECTED_TEAM}, got ${ACTUAL_TEAM}"
-    echo "Do NOT use ad-hoc signing — it breaks TCC permissions on every rebuild."
-    exit 1
+if [ "${SIGN_ID}" = "-" ]; then
+    echo "==> Signing (ad hoc)..."
+else
+    echo "==> Signing with ${SIGN_ID}..."
 fi
+xattr -cr "${APP_BUNDLE}"
+codesign --force --sign "${SIGN_ID}" "${APP_BUNDLE}"
+codesign --verify --strict "${APP_BUNDLE}"
 
-# Install to /Applications (update in place — preserves TCC permissions)
-rm -rf /Applications/${APP_BUNDLE}
-cp -R "${APP_BUNDLE}" /Applications/${APP_BUNDLE}
+# The existing app is only touched now that the new one is built and verified
+echo "==> Installing to ${DEST}..."
+if [ -e "${DEST}" ]; then
+    mv "${DEST}" "${BACKUP}"
+fi
+mv "${APP_BUNDLE}" "${DEST}"
 
 echo ""
-echo "Done. Installed to /Applications/${APP_BUNDLE}"
-echo "Signed with TeamIdentifier=${ACTUAL_TEAM}"
-echo "Run:  open /Applications/${APP_BUNDLE}"
+echo "Done. Installed to ${DEST}"
+if [ "${SIGN_ID}" = "-" ]; then
+    echo "Note: after an ad hoc signed update, macOS may ask for Accessibility and Microphone access again."
+fi
+echo "Run:  open ${DEST}"

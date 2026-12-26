@@ -1,44 +1,56 @@
 #!/bin/bash
 # VoicePrompt — one-command install
 # Usage: curl -fsSL https://raw.githubusercontent.com/AadithKK/VoicePrompt/main/install.sh | bash
+#    or: bash install.sh   (from a checkout; builds that checkout as is)
 set -euo pipefail
 
-echo "==> Installing VoicePrompt..."
+die() { echo "Error: $*" >&2; exit 1; }
 
-# Check prerequisites
-if ! command -v swift &>/dev/null; then
-    echo "Error: Swift is required. Install Xcode command line tools:"
-    echo "  xcode-select --install"
-    exit 1
-fi
+TEMP_DIR=""
+cleanup() {
+    if [ -n "$TEMP_DIR" ]; then rm -rf "$TEMP_DIR"; fi
+}
 
-ARCH=$(uname -m)
-if [ "$ARCH" != "arm64" ]; then
-    echo "Error: VoicePrompt requires Apple Silicon (M1+). Detected: $ARCH"
-    exit 1
-fi
+# Wrapped in a function so a partially downloaded script never runs
+main() {
+    local script="${BASH_SOURCE[0]:-}" source_dir
 
-# Clone or update
-INSTALL_DIR="${HOME}/Desktop/workspaces/VoicePrompt"
-if [ -d "$INSTALL_DIR/.git" ]; then
-    echo "==> Updating existing installation..."
-    cd "$INSTALL_DIR"
-    git pull --ff-only
-else
-    echo "==> Cloning repository..."
-    mkdir -p "$(dirname "$INSTALL_DIR")"
-    git clone https://github.com/AadithKK/VoicePrompt.git "$INSTALL_DIR"
-    cd "$INSTALL_DIR"
-fi
+    echo "==> Installing VoicePrompt..."
 
-# Build
-echo "==> Building (this takes ~30s on first run, longer for dependency download)..."
-bash build.sh
+    # Check the basics before downloading; build.sh checks exact versions
+    [ "$(uname -s)" = "Darwin" ] || die "VoicePrompt requires macOS."
+    [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = "1" ] || die "VoicePrompt requires Apple Silicon (M1+)."
+    swift --version &>/dev/null || die "Swift tools not working. Run: xcode-select --install"
 
-echo ""
-echo "==> VoicePrompt installed to /Applications/VoicePrompt.app"
-echo "==> Launching..."
-open /Applications/VoicePrompt.app
-echo ""
-echo "Done. VoicePrompt is in your menu bar (mic icon)."
-echo "Press Globe key to record. Use Cmd+Shift+Space as an alternative."
+    if [ -f "$script" ]; then
+        source_dir=$(cd "$(dirname "$script")" && pwd)
+        [ -f "$source_dir/build.sh" ] && [ -f "$source_dir/Package.swift" ] ||
+            die "$source_dir is not a VoicePrompt checkout."
+        echo "==> Using local checkout: $source_dir"
+    else
+        trap cleanup EXIT
+        trap 'exit 1' HUP INT TERM
+        TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/voiceprompt.XXXXXX")
+        source_dir="$TEMP_DIR/VoicePrompt"
+        echo "==> Downloading source..."
+        git clone --depth 1 https://github.com/AadithKK/VoicePrompt.git "$source_dir"
+        # SwiftPM compiles absolute resource paths into the app, so build output
+        # must outlive the temporary checkout
+        export VOICEPROMPT_SCRATCH_PATH="${HOME}/Library/Application Support/VoicePrompt/build"
+    fi
+
+    echo "==> Building (the first run also downloads dependencies)..."
+    bash "$source_dir/build.sh"
+
+    echo ""
+    if pgrep -x VoicePrompt >/dev/null; then
+        echo "VoicePrompt is already running. Quit and reopen it to use the new version."
+    else
+        echo "==> Launching..."
+        open /Applications/VoicePrompt.app
+        echo "Done. VoicePrompt is in your menu bar (mic icon)."
+    fi
+    echo "Press Globe key to record. Use Cmd+Shift+Space as an alternative."
+}
+
+main "$@"
